@@ -72,7 +72,6 @@ import {
 import { getMessageIdForLogging } from '../../util/idForLogging.dom.ts';
 import { send, sendSyncMessageOnly } from '../../messages/send.preload.ts';
 import type { SignalService } from '../../protobuf/index.std.ts';
-import { eraseMessageContents } from '../../util/cleanup.preload.ts';
 import { shouldSendToDirectConversation } from './shouldSendToConversation.dom.ts';
 
 const { isNumber } = lodash;
@@ -474,9 +473,7 @@ export async function sendNormalMessage(
       throw new Error('message did not fully send');
     }
 
-    if (isViewOnce) {
-      await eraseMessageContents(message, 'view-once-sent');
-    }
+    // View-once media is retained in this build; don't erase it after sending.
   } catch (thrownError: unknown) {
     const errors = [thrownError, ...messageSendErrors];
     await handleMultipleSendErrors({

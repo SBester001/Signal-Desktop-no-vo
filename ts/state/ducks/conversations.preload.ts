@@ -140,7 +140,6 @@ import { ReadStatus } from '../../messages/MessageReadStatus.std.ts';
 import {
   isIncoming,
   isStory,
-  isTapToView,
   processBodyRanges,
 } from '../selectors/message.preload.ts';
 import { getActiveCall, getActiveCallState } from '../selectors/calling.std.ts';
@@ -165,7 +164,10 @@ import { getMessageById } from '../../messages/getMessageById.dom.ts';
 import type { PanelArgsType } from '../../types/Panels.std.ts';
 import type { ConversationQueueJobData } from '../../jobs/conversationJobQueue.preload.ts';
 import { areWeAdmin } from '../../util/areWeAdmin.dom.ts';
-import { canRetrySendDeleteForEveryone } from '../../util/canDeleteForEveryone.dom.ts';
+import {
+  canRetrySendDeleteForEveryone,
+  isDeleteForEveryoneDisabled,
+} from '../../util/canDeleteForEveryone.dom.ts';
 import { isNotNil } from '../../util/isNotNil.std.ts';
 import { getMessageSentTimestamp } from '../../util/getMessageSentTimestamp.std.ts';
 import { removeLinkPreview } from '../../services/LinkPreview.preload.ts';
@@ -2636,6 +2638,12 @@ function retryDeleteForEveryone(
   messageId: string
 ): AsyncStateThunk<NoopActionType> {
   return async dispatch => {
+    if (isDeleteForEveryoneDisabled()) {
+      log.info('retryDeleteForEveryone: disabled; not retrying');
+      dispatch(noopAction('retryDeleteForEveryone'));
+      return;
+    }
+
     const message = await getMessageById(messageId);
     if (!message) {
       throw new Error(`retryDeleteForEveryone: Message ${messageId} missing!`);
@@ -4295,11 +4303,6 @@ export function saveAttachmentFromMessage(
       throw new Error(
         `saveAttachmentFromMessage: Message ${messageId} missing!`
       );
-    }
-
-    if (isTapToView(message.attributes)) {
-      log.warn('saveAttachmentFromMessage: Cannot save view-once message');
-      return;
     }
 
     const { attachments, sent_at: timestamp } = message.attributes;

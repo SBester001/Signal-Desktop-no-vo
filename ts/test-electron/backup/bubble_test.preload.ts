@@ -1583,24 +1583,27 @@ describe('backup/bubble messages', () => {
   });
 
   describe('view-once', () => {
-    it('roundtrips incoming viewed view-once message', async () => {
-      await symmetricRoundtripHarness([
-        {
-          conversationId: contactA.id,
-          id: generateGuid(),
-          type: 'incoming',
-          isErased: true,
-          isViewOnce: true,
-          received_at: 3,
-          received_at_ms: 3,
-          sent_at: 3,
-          sourceServiceId: CONTACT_A,
-          readStatus: ReadStatus.Viewed,
-          seenStatus: SeenStatus.Seen,
-          unidentifiedDeliveryReceived: false,
-          timestamp: 3,
-        },
-      ]);
+    it('skips already-erased view-once messages in backups', async () => {
+      await asymmetricRoundtripHarness(
+        [
+          {
+            conversationId: contactA.id,
+            id: generateGuid(),
+            type: 'incoming',
+            isErased: true,
+            isViewOnce: true,
+            received_at: 3,
+            received_at_ms: 3,
+            sent_at: 3,
+            sourceServiceId: CONTACT_A,
+            readStatus: ReadStatus.Viewed,
+            seenStatus: SeenStatus.Seen,
+            unidentifiedDeliveryReceived: false,
+            timestamp: 3,
+          },
+        ],
+        []
+      );
     });
     describe('incoming unviewed view-once message', () => {
       let message: MessageAttributesType;
@@ -1635,41 +1638,47 @@ describe('backup/bubble messages', () => {
       });
 
       it('roundtrips attachment in link & sync backup', async () => {
-        await symmetricRoundtripHarness([message], {
-          backupLevel: BackupLevel.Free,
-          exportType: 'link-and-sync',
-        });
-      });
-
-      it('drops attachment in remote backup', async () => {
         await asymmetricRoundtripHarness(
           [message],
-          [{ ...message, attachments: [], isErased: true }]
+          [{ ...message, isViewOnce: false }],
+          {
+            backupLevel: BackupLevel.Free,
+            exportType: 'link-and-sync',
+          }
         );
       });
+
+      it('roundtrips attachment in remote backup', async () => {
+        await asymmetricRoundtripHarness([message], [
+          { ...message, isViewOnce: false },
+        ]);
+      });
     });
-    it('roundtrips outgoing view-once message', async () => {
-      await symmetricRoundtripHarness([
-        {
-          conversationId: contactA.id,
-          id: generateGuid(),
-          type: 'outgoing',
-          isViewOnce: true,
-          isErased: true,
-          received_at: 3,
-          received_at_ms: 3,
-          sent_at: 3,
-          sourceServiceId: OUR_ACI,
-          seenStatus: SeenStatus.Seen,
-          sendStateByConversationId: {
-            [contactA.id]: {
-              status: SendStatus.Delivered,
+    it('skips already-erased outgoing view-once messages in backups', async () => {
+      await asymmetricRoundtripHarness(
+        [
+          {
+            conversationId: contactA.id,
+            id: generateGuid(),
+            type: 'outgoing',
+            isViewOnce: true,
+            isErased: true,
+            received_at: 3,
+            received_at_ms: 3,
+            sent_at: 3,
+            sourceServiceId: OUR_ACI,
+            seenStatus: SeenStatus.Seen,
+            sendStateByConversationId: {
+              [contactA.id]: {
+                status: SendStatus.Delivered,
+              },
             },
+            unidentifiedDeliveries: [CONTACT_A],
+            timestamp: 3,
           },
-          unidentifiedDeliveries: [CONTACT_A],
-          timestamp: 3,
-        },
-      ]);
+        ],
+        []
+      );
     });
   });
 

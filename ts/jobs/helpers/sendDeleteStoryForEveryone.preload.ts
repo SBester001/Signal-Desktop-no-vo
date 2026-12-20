@@ -33,6 +33,7 @@ import { normalizeStoryDistributionId } from '../../types/StoryDistributionId.st
 import { isStory } from '../../messages/helpers.std.ts';
 import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { shouldSendToDirectConversation } from './shouldSendToConversation.dom.ts';
+import { isDeleteForEveryoneDisabled } from '../../util/canDeleteForEveryone.dom.ts';
 
 export async function sendDeleteStoryForEveryone(
   ourConversation: ConversationModel,
@@ -49,6 +50,11 @@ export async function sendDeleteStoryForEveryone(
   const { storyId, targetTimestamp, updatedStoryRecipients } = data;
 
   const logId = `sendDeleteStoryForEveryone(${storyId})`;
+
+  if (isDeleteForEveryoneDisabled()) {
+    log.info(`${logId}: disabled; skipping queued delete-for-everyone`);
+    return;
+  }
 
   const message = await getMessageById(storyId);
   if (!message) {

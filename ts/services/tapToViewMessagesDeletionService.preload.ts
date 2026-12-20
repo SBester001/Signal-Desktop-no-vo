@@ -132,7 +132,8 @@ class TapToViewMessagesDeletionService {
   }
 
   #shouldRun(): boolean {
-    return !this.#isPaused && !window.SignalContext.isTestOrMockEnvironment();
+    // View-once media is retained in this build; never age it out.
+    return false;
   }
 }
 

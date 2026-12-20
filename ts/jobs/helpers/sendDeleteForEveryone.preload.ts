@@ -41,6 +41,7 @@ import { getSourceServiceId } from '../../messages/sources.dom.ts';
 import { isAciString } from '../../util/isAciString.std.ts';
 import type { SendDeleteForEveryoneType } from '../../textsecure/SendMessage.preload.ts';
 import { shouldSendToDirectConversation } from './shouldSendToConversation.dom.ts';
+import { isDeleteForEveryoneDisabled } from '../../util/canDeleteForEveryone.dom.ts';
 
 const { isNumber } = lodash;
 
@@ -56,6 +57,13 @@ export async function sendDeleteForEveryone(
   }: ConversationQueueJobBundle,
   data: DeleteForEveryoneJobData
 ): Promise<void> {
+  if (isDeleteForEveryoneDisabled()) {
+    log.info(
+      `sendDeleteForEveryone(${conversation.idForLogging()}, ${data.targetMessageId}): disabled; skipping queued delete-for-everyone`
+    );
+    return;
+  }
+
   const {
     isAdminDelete,
     targetMessageId,

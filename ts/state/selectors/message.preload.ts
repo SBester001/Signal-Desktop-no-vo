@@ -2218,7 +2218,10 @@ export function isTapToView(
     return false;
   }
 
-  return Boolean(message.isViewOnce || message.messageTimer);
+  // View-once media is retained and rendered like normal media in this build.
+  // Only the legacy messageTimer (no longer used for view-once media) remains
+  // tap-to-view.
+  return Boolean(message.messageTimer);
 }
 
 export function getMessagePropStatus(

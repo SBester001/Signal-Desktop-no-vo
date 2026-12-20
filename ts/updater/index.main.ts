@@ -1,13 +1,12 @@
 // Copyright 2019 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import config from 'config';
-import { app } from 'electron';
 import type { Updater, UpdaterOptionsType } from './common.main.ts';
 import { MacOSUpdater } from './macos.main.ts';
 import { WindowsUpdater } from './windows.main.ts';
 import { LinuxAppImageUpdater } from './linuxAppImage.main.ts';
 import { initLinux } from './linux.main.ts';
+import { isAutoUpdateDisabled } from '../util/autoUpdatesDisabled.std.ts';
 
 let initialized = false;
 
@@ -17,6 +16,14 @@ export async function start(options: UpdaterOptionsType): Promise<void> {
   const { platform } = process;
   const { logger } = options;
 
+  if (isAutoUpdateDisabled()) {
+    logger?.info(
+      'updater/start: Updates disabled - not starting new version checks'
+    );
+
+    return;
+  }
+
   if (initialized) {
     throw new Error('updater/start: Updates have already been initialized!');
   }
@@ -24,14 +31,6 @@ export async function start(options: UpdaterOptionsType): Promise<void> {
 
   if (!logger) {
     throw new Error('updater/start: Must provide logger!');
-  }
-
-  if (autoUpdateDisabled()) {
-    logger.info(
-      'updater/start: Updates disabled - not starting new version checks'
-    );
-
-    return;
   }
 
   if (platform === 'win32') {
@@ -52,6 +51,10 @@ export async function start(options: UpdaterOptionsType): Promise<void> {
 }
 
 export async function force(): Promise<void> {
+  if (isAutoUpdateDisabled()) {
+    return;
+  }
+
   if (!initialized) {
     throw new Error("updater/force: Updates haven't been initialized!");
   }
@@ -62,11 +65,11 @@ export async function force(): Promise<void> {
 }
 
 export function onRestartCanceled(): void {
+  if (isAutoUpdateDisabled()) {
+    return;
+  }
+
   if (updater) {
     updater.onRestartCanceled();
   }
-}
-
-function autoUpdateDisabled() {
-  return !app.isPackaged || !config.get('updatesEnabled');
 }

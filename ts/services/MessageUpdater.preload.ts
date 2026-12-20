@@ -15,7 +15,6 @@ import { createLogger } from '../logging/log.std.ts';
 import { isValidTapToView } from '../util/isValidTapToView.std.ts';
 import { getMessageIdForLogging } from '../util/idForLogging.dom.ts';
 import { getMessageSentTimestamp } from '../util/getMessageSentTimestamp.std.ts';
-import { eraseMessageContents } from '../util/cleanup.preload.ts';
 import { getSource, getSourceServiceId } from '../messages/sources.dom.ts';
 import { isAciString } from '../util/isAciString.std.ts';
 import { viewOnceOpenJobQueue } from '../jobs/viewOnceOpenJobQueue.preload.ts';
@@ -102,7 +101,8 @@ export async function markViewOnceMessageViewed(
     message.set(markViewed(message.attributes));
   }
 
-  await eraseMessageContents(message, 'view-once-viewed');
+  // View-once media is retained in this build; don't erase it after it is
+  // viewed.
 
   if (!fromSync) {
     const senderE164 = getSource(message.attributes);

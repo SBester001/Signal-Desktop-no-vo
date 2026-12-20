@@ -5,6 +5,7 @@ import type { BoundActionCreatorsMapObject } from '../../hooks/useBoundActions.s
 import { useBoundActions } from '../../hooks/useBoundActions.std.ts';
 import { DialogType } from '../../types/Dialogs.std.ts';
 import { DAY } from '../../util/durations/index.std.ts';
+import { isAutoUpdateDisabled } from '../../util/autoUpdatesDisabled.std.ts';
 import type { AsyncStateThunk, SyncStateThunk } from '../types.std.ts';
 
 // State
@@ -121,6 +122,10 @@ function startUpdate(): AsyncStateThunk<
   StartUpdateActionType | ShowUpdateDialogActionType
 > {
   return async dispatch => {
+    if (isAutoUpdateDisabled()) {
+      return;
+    }
+
     dispatch({
       type: START_UPDATE,
     });
@@ -145,6 +150,10 @@ function forceCheck(): AsyncStateThunk<
   | ShowUpdateDialogActionType
 > {
   return async dispatch => {
+    if (isAutoUpdateDisabled()) {
+      return;
+    }
+
     dispatch({
       type: CHECK_FOR_UPDATES,
     });

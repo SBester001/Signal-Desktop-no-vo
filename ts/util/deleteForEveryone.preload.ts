@@ -8,7 +8,10 @@ import { createLogger } from '../logging/log.std.ts';
 import { isMe } from './whatTypeOfConversation.dom.ts';
 import { getSourceServiceId } from '../messages/sources.dom.ts';
 import { isStory } from '../state/selectors/message.preload.ts';
-import { canReceiveDeleteForEveryone } from './canDeleteForEveryone.dom.ts';
+import {
+  canReceiveDeleteForEveryone,
+  isDeleteForEveryoneDisabled,
+} from './canDeleteForEveryone.dom.ts';
 import { isAciString } from './isAciString.std.ts';
 import { eraseMessageContents } from './cleanup.preload.ts';
 import { notificationService } from '../services/notifications.dom.ts';
@@ -94,6 +97,11 @@ export async function applyDeleteForEveryone(
   >,
   { shouldPersist = true }: { shouldPersist?: boolean } = {}
 ): Promise<void> {
+  if (isDeleteForEveryoneDisabled()) {
+    log.info('applyDeleteForEveryone: disabled; keeping message');
+    return;
+  }
+
   if (message.deletingForEveryone || message.get('deletedForEveryone')) {
     return;
   }

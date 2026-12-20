@@ -19,7 +19,10 @@ import { getRecipientConversationIds } from './getRecipientConversationIds.dom.t
 import { getRecipients } from './getRecipients.dom.ts';
 import { repeat, zipObject } from './iterables.std.ts';
 import { isOutgoing } from '../state/selectors/message.preload.ts';
-import { canSendDeleteForEveryone } from './canDeleteForEveryone.dom.ts';
+import {
+  canSendDeleteForEveryone,
+  isDeleteForEveryoneDisabled,
+} from './canDeleteForEveryone.dom.ts';
 import { areWeAdmin } from './areWeAdmin.dom.ts';
 import { isAciString } from './isAciString.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
@@ -34,6 +37,11 @@ export async function sendDeleteForEveryoneMessage(
     timestamp: number;
   }
 ): Promise<void> {
+  if (isDeleteForEveryoneDisabled()) {
+    log.info('sendDeleteForEveryoneMessage: disabled; not sending delete');
+    return;
+  }
+
   const { timestamp: targetTimestamp, id: messageId } = options;
   const message = await getMessageById(messageId);
   if (!message) {

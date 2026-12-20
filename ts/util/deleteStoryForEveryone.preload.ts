@@ -22,6 +22,7 @@ import { isGroupV2 } from './whatTypeOfConversation.dom.ts';
 import { getMessageById } from '../messages/getMessageById.dom.ts';
 import { repeat, zipObject } from './iterables.std.ts';
 import { isOlderThan } from './timestamp.std.ts';
+import { isDeleteForEveryoneDisabled } from './canDeleteForEveryone.dom.ts';
 
 const { noop } = lodash;
 
@@ -31,6 +32,13 @@ export async function deleteStoryForEveryone(
   stories: ReadonlyArray<StoryDataType>,
   story: StoryDataType
 ): Promise<void> {
+  if (isDeleteForEveryoneDisabled()) {
+    log.info(
+      `deleteStoryForEveryone(${story.messageId}): disabled; not deleting story`
+    );
+    return;
+  }
+
   if (!story.sendStateByConversationId) {
     return;
   }

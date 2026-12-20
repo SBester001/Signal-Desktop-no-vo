@@ -269,17 +269,17 @@ describe('Message', () => {
       );
     });
 
-    it('handles erased tap-to-view messages', () => {
+    it('handles erased view-once messages like empty messages', () => {
       assert.deepEqual(
         createMessageAndGetNotificationData({
           isViewOnce: true,
           isErased: true,
         }),
-        { text: 'View-once Media' }
+        { text: '' }
       );
     });
 
-    it('handles tap-to-view photos', () => {
+    it('handles view-once photos like regular photos', () => {
       assert.deepEqual(
         createMessageAndGetNotificationData({
           isViewOnce: true,
@@ -291,11 +291,11 @@ describe('Message', () => {
             },
           ],
         }),
-        { text: 'View-once Photo', emoji: CAMERA }
+        { text: 'Photo', emoji: CAMERA, bodyRanges: [] }
       );
     });
 
-    it('handles tap-to-view videos', () => {
+    it('handles view-once videos like regular videos', () => {
       assert.deepEqual(
         createMessageAndGetNotificationData({
           isViewOnce: true,
@@ -307,11 +307,11 @@ describe('Message', () => {
             },
           ],
         }),
-        { text: 'View-once Video', emoji: MOVIE_CAMERA }
+        { text: 'Video', emoji: MOVIE_CAMERA, bodyRanges: [] }
       );
     });
 
-    it('handles non-media tap-to-view file types', () => {
+    it('handles non-media view-once file types like regular files', () => {
       assert.deepEqual(
         createMessageAndGetNotificationData({
           isViewOnce: true,
@@ -323,7 +323,7 @@ describe('Message', () => {
             },
           ],
         }),
-        { text: 'Media Message', emoji: PAPERCLIP }
+        { text: 'File', emoji: PAPERCLIP, bodyRanges: [] }
       );
     });
 

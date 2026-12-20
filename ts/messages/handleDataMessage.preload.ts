@@ -46,7 +46,6 @@ import {
   isEndSession,
   isExpirationTimerUpdate,
   isGroupUpdate,
-  isTapToView,
   isUnsupportedMessage,
 } from '../state/selectors/message.preload.ts';
 import { drop } from '../util/drop.std.ts';
@@ -60,7 +59,6 @@ import { normalizeServiceId } from '../types/ServiceId.std.ts';
 import { BodyRange, trimMessageWhitespace } from '../types/BodyRange.std.ts';
 import { getStoryReplyContext } from '../util/getStoryReplyContext.std.ts';
 import { isMessageEmpty } from '../util/isMessageEmpty.preload.ts';
-import { isValidTapToView } from '../util/isValidTapToView.std.ts';
 import { getNotificationTextForMessage } from '../util/getNotificationTextForMessage.preload.ts';
 import {
   getMessageAuthorAci,
@@ -753,23 +751,9 @@ export async function handleDataMessage(
           }
         }
 
-        if (isTapToView(message.attributes) && type === 'outgoing') {
-          await eraseMessageContents(message, 'view-once-sent');
-        }
-
-        if (
-          type === 'incoming' &&
-          isTapToView(message.attributes) &&
-          !isValidTapToView(message.attributes)
-        ) {
-          log.warn(
-            `${idLog}: Received tap to view message with invalid data. Erasing contents.`
-          );
-          message.set({
-            isTapToViewInvalid: true,
-          });
-          await eraseMessageContents(message, 'view-once-invalid');
-        }
+        // View-once media is retained in this build; don't erase it after
+        // sending, and keep the attachment even if the view-once data is
+        // invalid.
       }
 
       const conversationTimestamp = conversation.get('timestamp');

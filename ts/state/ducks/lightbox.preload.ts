@@ -22,15 +22,8 @@ import {
   isImageTypeSupported,
   isVideoTypePlayable,
 } from '../../util/GoogleChrome.std.ts';
-import {
-  getLocalAttachmentUrl,
-  AttachmentDisposition,
-} from '../../util/getLocalAttachmentUrl.std.ts';
 import { deleteTempFile } from '../../util/migrations.preload.ts';
-import {
-  isTapToView,
-  getPropsForAttachment,
-} from '../selectors/message.preload.ts';
+import { getPropsForAttachment } from '../selectors/message.preload.ts';
 import { getHasMediaBackups } from '../selectors/items.dom.ts';
 import { SHOW_TOAST } from './toast.dom.ts';
 import { ToastType } from '../../types/Toast.std.ts';
@@ -45,8 +38,6 @@ import { DataReader } from '../../sql/Client.dom.ts';
 import { deleteDownloadsJobQueue } from '../../jobs/deleteDownloadsJobQueue.preload.ts';
 import { AttachmentDownloadUrgency } from '../../types/AttachmentDownload.std.ts';
 import { queueAttachmentDownloadsAndMaybeSaveMessage } from '../../util/queueAttachmentDownloads.preload.ts';
-import { getMessageIdForLogging } from '../../util/idForLogging.dom.ts';
-import { markViewOnceMessageViewed } from '../../services/MessageUpdater.preload.ts';
 import type { AsyncStateThunk, SyncStateThunk } from '../types.std.ts';
 
 const log = createLogger('lightbox');
@@ -153,8 +144,8 @@ function setPlaybackDisabled(
 
 function showLightboxForViewOnceMedia(
   messageId: string
-): AsyncStateThunk<ShowLightboxActionType> {
-  return async (dispatch, getState) => {
+): AsyncStateThunk<ShowLightboxActionType | ShowToastActionType> {
+  return async dispatch => {
     log.info('showLightboxForViewOnceMedia: attempting to display message');
 
     const message = await getMessageById(messageId);
@@ -164,79 +155,16 @@ function showLightboxForViewOnceMedia(
       );
     }
 
-    if (!isTapToView(message.attributes)) {
-      throw new Error(
-        `showLightboxForViewOnceMedia: Message ${getMessageIdForLogging(message.attributes)} is not a tap to view message`
-      );
-    }
-
-    if (message.get('isErased')) {
-      throw new Error(
-        `showLightboxForViewOnceMedia: Message ${getMessageIdForLogging(message.attributes)} is already erased`
-      );
-    }
-
     const firstAttachment = (message.get('attachments') || [])[0];
     if (!firstAttachment || !firstAttachment.path) {
       throw new Error(
-        `showLightboxForViewOnceMedia: Message ${getMessageIdForLogging(message.attributes)} had no first attachment with path`
+        `showLightboxForViewOnceMedia: Message ${messageId} had no first attachment with path`
       );
     }
 
-    const tempPath = await window.IPC.copyAttachment({
-      path: firstAttachment.path,
-      from: 'attachment',
-      to: 'temporary',
-    });
-
-    const hasMediaBackups = getHasMediaBackups(getState());
-    const tempAttachment = {
-      ...getPropsForAttachment(
-        firstAttachment,
-        'attachment',
-        message.attributes,
-        { hasMediaBackups }
-      ),
-      path: tempPath,
-    };
-    tempAttachment.url = getLocalAttachmentUrl(tempAttachment, {
-      disposition: AttachmentDisposition.Temporary,
-    });
-
-    await markViewOnceMessageViewed(message);
-
-    const media = [
-      {
-        type: 'media' as const,
-        attachment: tempAttachment,
-        index: 0,
-        message: {
-          id: message.get('id'),
-          type: message.get('type'),
-          conversationId: message.get('conversationId'),
-          receivedAt: message.get('received_at'),
-          receivedAtMs: Number(message.get('received_at_ms')),
-          sentAt: message.get('sent_at'),
-          source: message.get('source'),
-          sourceServiceId: message.get('sourceServiceId'),
-          isErased: !!message.get('isErased'),
-          readStatus: message.get('readStatus'),
-          sendStateByConversationId: message.get('sendStateByConversationId'),
-          errors: message.get('errors') ?? undefined,
-        },
-      },
-    ];
-
-    dispatch({
-      type: SHOW_LIGHTBOX,
-      payload: {
-        isViewOnce: true,
-        media,
-        selectedIndex: undefined,
-        hasPrevMessage: false,
-        hasNextMessage: false,
-      },
-    });
+    // View-once media is retained in this build. Open it with the regular
+    // lightbox so it can be saved and doesn't use a temporary copy.
+    await dispatch(showLightbox({ attachment: firstAttachment, messageId }));
   };
 }
 

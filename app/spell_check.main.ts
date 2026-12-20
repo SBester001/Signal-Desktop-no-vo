@@ -163,12 +163,6 @@ export const setup = (
               return;
             }
 
-            const urlIsViewOnce =
-              parsedSrcUrl.searchParams.get('disposition') === 'temporary';
-            if (urlIsViewOnce) {
-              return;
-            }
-
             const req = new Request(parsedSrcUrl, {
               method: 'GET',
             });
